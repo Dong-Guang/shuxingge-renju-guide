@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dong-guang.github.io/shuxingge-renju-guide/sitemap.xml
