@@ -510,7 +510,7 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
 <header>
   <h1>漱星阁开局指南</h1>
   <div class="header-right">
-    <span class="ver" id="appVer">2026.12.30</span>
+    <span class="ver" id="appVer">2026.12.31</span>
     <button class="help-btn" id="btnLog" title="查看棋谱 / 腾讯文档结论与网页本身的变更记录">更新日志</button>
     <button class="help-btn" id="btnHelp" title="查看电脑端与手机端操作说明">操作说明</button>
     <div class="status" id="status">正在载入 漱星阁开局指南.lib …</div>
@@ -588,8 +588,6 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
       <a href="https://docs.qq.com/sheet/DTU1OVHhiRmVIZUpo?tab=BB08J2" target="_blank" rel="noopener noreferrer" title="打开腾讯文档：漱星阁开局指南各打点最短胜步数与胜率统计">腾讯文档 · 各打点最短胜步数与胜率统计 ↗</a>
       <span class="ref-sep">·</span>
       <a href="https://shuaxingge-guide.app.workbuddy.host/?sharecode=W6KLQ53PEB" target="_blank" rel="noopener noreferrer" title="打开《漱星阁开局指南》PDF 在线阅读版">指南 PDF ↗</a>
-      <span class="ref-sep">·</span>
-      <a href="https://github.com/Dong-Guang/shuxingge-renju-guide" target="_blank" rel="noopener noreferrer" title="打开 GitHub 开源仓库与镜像站入口">GitHub 开源 ↗</a>
     </div>
   </section>
   <section class="comment-col" id="commentCol">
@@ -759,6 +757,12 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
     }
   ],
   "web": [
+    {
+      "date": "2026-12-31",
+      "items": [
+        "<b>01:28</b> 移除棋盘下方 GitHub 开源入口；恢复手机端棋谱注释全宽原排版；一键发布同步推送 GitHub Pages"
+      ]
+    },
     {
       "date": "2026-12-30",
       "items": [
@@ -1467,8 +1471,10 @@ function renderComment(raw){
   }
 }
 
-/* 对称行不换行；极少数超长行按列宽等比微缩（不低于正文的 0.7 倍），避免被裁切 */
+/* 对称行不换行；电脑端固定窄框下，极少数超长行按列宽等比微缩（不低于正文的 0.7 倍），避免被裁切。
+ * 手机端注释框为整行全宽，保持原排版，不做微缩。 */
 function fitSymLines(){
+  if(window.innerWidth <= 820) return;
   const sym = document.querySelector("#commentBody .sym-block");
   if(!sym) return;
   const left = sym.querySelector(".sym-left"), right = sym.querySelector(".sym-right");
@@ -3593,7 +3599,8 @@ panelToggle.onclick = ()=>togglePanel(panelBody.hidden);
     btn.setAttribute("aria-expanded", String(!collapsed));
     relayout();
   }
-  setWidth(BASE_W, false);
+  /* 仅在电脑端设置固定初始宽度与字号缩放；手机端保持全宽、原字号，不写行内宽度 */
+  if(window.innerWidth > 820) setWidth(BASE_W, false);
   btn.addEventListener("keydown", e=>{ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleCollapse(); } });
   edge.addEventListener("pointerdown", e=>{
     if(window.innerWidth <= 820) return;
@@ -3630,6 +3637,7 @@ panelToggle.onclick = ()=>togglePanel(panelBody.hidden);
       col.classList.remove("collapsed"); col.style.width = ""; col.style.flex = "";
       col.style.removeProperty("--comment-scale"); btn.textContent = "❮";
       btn.setAttribute("aria-label", "折叠棋谱注释"); btn.setAttribute("aria-expanded", "true");
+      document.querySelectorAll("#commentBody .c-line").forEach(el=>{ el.style.fontSize = ""; });
       return;
     }
     if(col.classList.contains("collapsed")) relayout();
@@ -3852,7 +3860,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=a9b875616477", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=362df27abedf", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
