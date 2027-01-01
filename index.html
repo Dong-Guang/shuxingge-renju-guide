@@ -205,7 +205,7 @@ main{flex:1 1 auto;display:flex;min-height:0;gap:14px;padding:14px;align-items:s
 /* 电脑端注释框默认宽度固定，不随注释内容长短变化，避免长注释把棋盘挤小；
  * 标题与内容字号随框宽在 0.7x~1x 间缩放（最小为最大字号的 0.7 倍），整体居中不变 */
 @media (min-width:821px){
-  .comment-col{flex:0 0 300px;width:300px;max-width:560px;min-width:260px}
+  .comment-col{flex:0 0 312px;width:312px;max-width:560px;min-width:260px}
   .comment-body{padding-left:12px;padding-right:12px}
   .comment-title{font-size:calc(31.5px * var(--comment-scale,1))}
   .comment-content{font-size:calc(22.5px * var(--comment-scale,1))}
@@ -760,6 +760,8 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
     {
       "date": "2027-01-01",
       "items": [
+        "<b>09:57</b> 电脑端默认棋谱注释框加宽至 312px，首手注释“有错误可向作者反馈”整行显示",
+        "<b>09:55</b> 电脑端默认棋谱注释框加宽至 312px，首手注释“有错误可向作者反馈”整行显示",
         "<b>09:19</b> 修正同一局面（相同落子顺序的旋转/镜像开局）悬停时把本局面结论误显示为同形局面的问题，悬停框与朝向无关保持一致"
       ]
     },
@@ -3577,7 +3579,8 @@ function togglePanel(on){
 panelToggle.onclick = ()=>togglePanel(panelBody.hidden);
 
 /* 电脑端棋谱注释框：左边界箭头折叠/展开、拖拽左边界调宽；
- * 默认宽度固定 300px，不随注释内容长短变化，避免长注释把棋盘挤小；
+ * 默认宽度固定 312px（恰好容纳首手注释标题“有错误可向作者反馈”整行显示），
+ * 不随注释内容长短变化，避免长注释把棋盘挤小；
  * 标题与内容字号随框宽在 0.7 倍～1 倍间线性缩放（最小为最大字号的 0.7 倍），居中不变。 */
 (function initCommentCol(){
   const col = document.getElementById("commentCol");
@@ -3585,7 +3588,7 @@ panelToggle.onclick = ()=>togglePanel(panelBody.hidden);
   const btn = document.getElementById("commentCollapseBtn");
   const main = document.querySelector("main");
   if(!col || !edge || !btn || !main) return;
-  const MIN_W = 260, BASE_W = 300, MAX_W = 560;
+  const MIN_W = 260, BASE_W = 312, MAX_W = 560;
   const clamp = (v,a,b)=>Math.max(a, Math.min(b, v));
   let userResized = false, dragging = false, startX = 0, startW = 0, startOnBtn = false, moved = false;
   /* 布局变化后需等浏览器完成 flex 重排再重算棋盘，单帧 rAF 可能读到旧宽度 */
@@ -3871,7 +3874,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=b739d92c8f9a", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=6600c3cf0141", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
