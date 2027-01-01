@@ -716,7 +716,6 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
     {
       "date": "2027-01-01",
       "items": [
-        "<b>11:16</b> <span class=\"lg-tag\">【表格结论】</span> 峡缅 8&#x27;打 由 <span class=\"lg-conc lg-old\" style=\"color:#FF00FF;background:#FDEEFF\">W77？89%25m正在地毯</span> 改为 <span class=\"lg-conc lg-new\" style=\"color:#008C00;background:#EAFAF1\">W73√</span> <span class=\"lg-meta\"><span class=\"tp-ava\" data-tp-user=\"阝東光 金兌\" aria-hidden=\"true\">阝</span><span class=\"lg-nick\">阝東光 金兌</span><span class=\"lg-ver\">第5246版</span><span class=\"lg-time\">2025-12-28 09:49:14</span></span>",
         "<b>11:16</b> <span class=\"lg-tag\">【棋谱】</span> 寒仙 棋谱注释 删除 <span class=\"lg-conc lg-old\" style=\"color:#1668D6;font-weight:700\">11&#x27;黑近胜</span>",
         "<b>11:16</b> <span class=\"lg-tag\">【棋谱】</span> 溪巧 棋盘标记 <span class=\"lg-conc lg-old\" style=\"color:#168A3E;font-weight:700\">a8</span> 改为 <span class=\"lg-conc lg-new\" style=\"color:#168A3E;font-weight:700\">a8&#x27;</span>"
       ]
@@ -768,6 +767,7 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
     {
       "date": "2027-01-01",
       "items": [
+        "<b>11:40</b> 修正峡缅两个 a8 标签的坐标识别（H11 为 8&#x27;打、J6 为 8打），同形局面按 D4 对称精确匹配不再把不同点位当作同形",
         "<b>09:57</b> 电脑端默认棋谱注释框加宽至 312px，首手注释“有错误可向作者反馈”整行显示",
         "<b>09:19</b> 修正同一局面（相同落子顺序的旋转/镜像开局）悬停时把本局面结论误显示为同形局面的问题，悬停框与朝向无关保持一致"
       ]
@@ -3881,7 +3881,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=ff67a798a67d", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=3282a169d44c", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
