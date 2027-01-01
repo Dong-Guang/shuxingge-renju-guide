@@ -510,7 +510,7 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
 <header>
   <h1>漱星阁开局指南</h1>
   <div class="header-right">
-    <span class="ver" id="appVer">2026.12.31</span>
+    <span class="ver" id="appVer">2027.01.01</span>
     <button class="help-btn" id="btnLog" title="查看棋谱 / 腾讯文档结论与网页本身的变更记录">更新日志</button>
     <button class="help-btn" id="btnHelp" title="查看电脑端与手机端操作说明">操作说明</button>
     <div class="status" id="status">正在载入 漱星阁开局指南.lib …</div>
@@ -757,6 +757,12 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
     }
   ],
   "web": [
+    {
+      "date": "2027-01-01",
+      "items": [
+        "<b>09:19</b> 修正同一局面（相同落子顺序的旋转/镜像开局）悬停时把本局面结论误显示为同形局面的问题，悬停框与朝向无关保持一致"
+      ]
+    },
     {
       "date": "2026-12-31",
       "items": [
@@ -1918,8 +1924,11 @@ function resultShapeCandidates(hoverIdx){
   if(!lib || path.length !== 4) return [];
   const q = path.concat([hoverIdx]);
   const sigs = shapeSigs(q), cur4 = path.slice(0,4), curSigs = shapeSigs(cur4);
+  // 棋谱只把一部分朝向的节点存进 byExact；旋转/镜像后的同一开局（如 寒巧 的
+  // H8H9H10G9、H8I8J8I7）不在 byExact 里，需沿 8 种对称查注释标题。
   const node4 = lib.byExact.get(cur4.join(","));
-  const curTitle = node4 && node4.comment ? node4.comment.split("\x08")[0].trim() : "";
+  const curTitle = (node4 && node4.comment ? node4.comment.split("\x08")[0].trim() : "")
+    || commentTitleOf(cur4);
   const defStyle = ["000000","000000",0,12,"center"];
   const seen = new Set(), out = [];
   for(const s of sigs){
@@ -1930,8 +1939,10 @@ function resultShapeCandidates(hoverIdx){
       if(seen.has(id)) continue;
       seen.add(id);
       const sameBoard = curSigs.has(pathSig(h.path));
-      const isCurrent = h.coord === hoverIdx &&
-        (curTitle ? h.title === curTitle : sameBoard);
+      // 同一局面 = 落子顺序（第四手名称）相同且落子后盘面同形；同一开局的旋转/镜像
+      // 只是坐标朝向不同，结论行的 h.coord 是它自己朝向下的坐标，不能直接与当前
+      // 盘面坐标比较，否则会把本局面结论误显示成金边浅灰框的同形局面。
+      const isCurrent = curTitle ? h.title === curTitle : sameBoard;
       out.push({key:h.key, conc:h.conc, title:h.title, page:h.page,
         style:stylePalette[h.sidx] || defStyle,
         seq:100000 + h.order, isCurrent, sym:!isCurrent,
@@ -3860,7 +3871,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=362df27abedf", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=b739d92c8f9a", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
