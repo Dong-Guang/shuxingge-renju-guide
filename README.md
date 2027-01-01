@@ -66,7 +66,7 @@ python -m http.server 8000
 ├── favicon.svg              # 站点图标
 ├── sw.js                    # 静态缓存 Service Worker
 ├── robots.txt / sitemap.xml # 搜索引擎收录配置
-├── README.md / LICENSE      # 说明与开源协议
+├── README.md / LICENSE      # 说明与非商业许可协议
 └── tools/                   # 维护者工具（不参与站点运行）
 ```
 
@@ -82,10 +82,11 @@ python -m http.server 8000
 
 数据增删改请通过本地更新面板完成，再执行发布；不要直接编辑构建产物。
 
-## 开源协议与版权
+## 非商业许可与版权
 
-- 本仓库的**网页代码与构建脚本**采用 [Apache License 2.0](LICENSE) 开源，允许学习、自托管与二次开发，请保留版权与许可声明。
-- 《漱星阁开局指南》PDF 文档、`.lib` 棋谱库、腾讯文档统计内容、東光之印.ai 印章与相关原创素材**版权归原作者所有，不包含在 Apache 2.0 授权范围内**；未经许可请勿转载、改编或用于商业用途。
+- 本仓库全部内容（网页代码、构建脚本、文档、棋谱库、结论与批注数据、图片等）采用 [漱星阁开局指南非商业许可协议 1.0](LICENSE)（SRNCL-1.0）：**仅允许非商业性的个人学习、研究、非营利教学与自用**；**禁止任何商业用途**；**不授予任何专利许可，禁止专利使用及基于本作品技术方案申请专利**。
+- 《漱星阁开局指南》PDF 文档、`.lib` 棋谱库、腾讯文档统计内容、東光之印.ai 印章与相关原创素材版权归原作者及许可人所有，未经书面许可不得转载、改编、出版或用于商业用途。
+- 任何商业用途或专利使用，均须事先取得作者书面授权（可通过仓库主页或 Issue 联系）。
 - 页面为纯静态离线数据，不含任何账号凭据、云服务密钥或用户追踪代码。
 
 ## 搜索关键词
@@ -104,7 +105,7 @@ python -m http.server 8000
 - Static opening index: <https://dong-guang.github.io/shuxingge-renju-guide/openings.html>
 - Companion 251-page PDF reader: <https://dong-guang.github.io/kaijuzhinan.PDF/>
 
-Code is licensed under Apache-2.0; original guide content, `.lib` data and statistics remain copyright of their respective authors.
+All files in this repository are licensed under the [Shuxingge Renju Guide Non-Commercial License 1.0 (SRNCL-1.0)](LICENSE): **non-commercial use only; commercial use is prohibited; no patent license is granted and patent use is prohibited.** Original guide content, `.lib` data and statistics remain copyright of their respective authors. Commercial or patent use requires prior written permission from the author.
 
 ## 致谢
 
