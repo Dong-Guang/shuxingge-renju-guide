@@ -250,6 +250,8 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
 .tip-drag-handle span{flex:1}
 .tip-drag-handle:hover{color:#2b6cd4}
 .tip.dragging,.cmt-panel.dragging,.rev-panel.dragging{cursor:grabbing;box-shadow:0 14px 40px rgba(20,40,80,.28)}
+/* 手机端拖动结论悬停框后脱离棋盘区域，改为相对浏览器窗口定位（与批注框一致） */
+.tip.free{position:fixed;z-index:60}
 /* 中键锚定后：位置与内容固定，同形行变为可点击 */
 .tip.pinned{border-color:#7aa2e3;box-shadow:0 8px 24px rgba(40,90,170,.22)}
 /* 锚定提示不参与悬停框宽度计算，按【结论】行的自然宽度换行显示 */
@@ -767,6 +769,7 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
     {
       "date": "2027-01-01",
       "items": [
+        "<b>12:21</b> 手机端打点结论悬停框拖动后不再局限于棋盘区域，改为相对窗口定位（与批注框一致），仅限制在浏览器窗口内",
         "<b>11:40</b> 修正峡缅两个 a8 标签的坐标识别（H11 为 8&#x27;打、J6 为 8打），同形局面按 D4 对称精确匹配不再把不同点位当作同形",
         "<b>09:57</b> 电脑端默认棋谱注释框加宽至 312px，首手注释“有错误可向作者反馈”整行显示",
         "<b>09:19</b> 修正同一局面（相同落子顺序的旋转/镜像开局）悬停时把本局面结论误显示为同形局面的问题，悬停框与朝向无关保持一致"
@@ -2181,6 +2184,14 @@ function placeTip(clientX, clientY){
   const wr = document.getElementById("boardWrap").getBoundingClientRect();
   const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
   if(tipFreePos){
+    if(tipFreeViewport){
+      const left = clampPx(tipFreePos.left, 4, Math.max(4, window.innerWidth - tw - 4));
+      const top = clampPx(tipFreePos.top, 4, Math.max(4, window.innerHeight - th - 4));
+      tipFreePos = {left, top};
+      tipEl.style.left = left + "px";
+      tipEl.style.top = top + "px";
+      return;
+    }
     const left = clampPx(tipFreePos.left, 4, Math.max(4, wr.width - tw - 4));
     const top = clampPx(tipFreePos.top, 4, Math.max(4, wr.height - th - 4));
     tipFreePos = {left, top};
@@ -2209,7 +2220,7 @@ function setPanelPos(panel, left, top){
     panel.style.left = left + "px"; panel.style.top = top + "px";
   }
 }
-let tipFreePos = null, dragging = null, revCurRow = null, draggedRecentAt = 0;
+let tipFreePos = null, tipFreeViewport = false, dragging = null, revCurRow = null, draggedRecentAt = 0;
 const panelOffsets = {cmt:{dx:0, dy:0}, rev:{dx:0, dy:0}};
 function ensureTipPinned(){
   tipPinned = true;
@@ -2255,10 +2266,22 @@ function moveDrag(e){
   const {panel, ox, oy, opts} = dragging;
   const w = panel.offsetWidth, h = panel.offsetHeight;
   if(opts.boardWrap){
+    if(window.innerWidth <= 820){
+      // 手机端：结论框拖动后改为相对浏览器窗口定位，可移出棋盘区域（只限制在窗口内）
+      const left = clampPx(ox + dx, 4, Math.max(4, window.innerWidth - w - 4));
+      const top = clampPx(oy + dy, 4, Math.max(4, window.innerHeight - h - 4));
+      tipFreePos = {left, top};
+      tipFreeViewport = true;
+      panel.style.left = left + "px"; panel.style.top = top + "px";
+      panel.classList.add("free");
+      syncFollowPanels();
+      return;
+    }
     const wr = document.getElementById("boardWrap").getBoundingClientRect();
     const left = clampPx(ox + dx - wr.left, 4, Math.max(4, wr.width - w - 4));
     const top = clampPx(oy + dy - wr.top, 4, Math.max(4, wr.height - h - 4));
     tipFreePos = {left, top};
+    tipFreeViewport = false;
     panel.style.left = left + "px"; panel.style.top = top + "px";
     syncFollowPanels();
   } else {
@@ -2443,7 +2466,11 @@ function hideTip(){
   tipEl.hidden = true;
   tipEl.classList.remove("pinned", "sticky", "auto-cmt");
   tipPinned = false; tipSticky = false; tipJumpRows = [];
-  tipFreePos = null; panelOffsets.cmt = {dx:0, dy:0}; panelOffsets.rev = {dx:0, dy:0};
+  tipFreePos = null; tipFreeViewport = false;
+  tipEl.classList.remove("free");
+  if(tipEl.style.left) tipEl.style.left = "";
+  if(tipEl.style.top) tipEl.style.top = "";
+  panelOffsets.cmt = {dx:0, dy:0}; panelOffsets.rev = {dx:0, dy:0};
   cmtPanel.classList.remove("free"); revPanel.classList.remove("free");
   hideComments();
   hideRevPanel();
@@ -3881,7 +3908,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=3282a169d44c", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=f044854eeaaa", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
