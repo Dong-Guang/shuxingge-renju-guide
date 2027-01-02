@@ -3117,6 +3117,7 @@ tipEl.addEventListener("pointermove", e=>{
 });
 ["pointerup","pointercancel"].forEach(ev=>tipEl.addEventListener(ev, ()=>clearTimeout(tipLongTimer)));
 
+let lastStoneClick = null;
 canvas.addEventListener("click", e=>{
   if(longPressed){ longPressed = false; return; }
   if(Date.now() - draggedRecentAt < 400) return;   // 拖拽结论框 / 批注框松手后不误关、不误落子
@@ -3125,17 +3126,26 @@ canvas.addEventListener("click", e=>{
   if(idx < 0 || !lib) return;
   const vis = visiblePath();
   const b = branchAt(idx);
-  if(b && vis.indexOf(idx) < 0){ followBranch(b); return; }
-  if(vis.indexOf(idx) >= 0){ stepBack(); return; }
+  if(b && vis.indexOf(idx) < 0){ lastStoneClick = null; followBranch(b); return; }
+  if(vis.indexOf(idx) >= 0){
+    // 首次点击记录回退前的手顺，供随后的双击直接跳到该手（抵消两次 click 各退一步）
+    if(e.detail < 2) lastStoneClick = {idx, before: path.slice(), beforeFuture: future.slice()};
+    stepBack();
+    return;
+  }
+  lastStoneClick = null;
   playIdx(idx);
 });
 canvas.addEventListener("dblclick", e=>{
+  if(!lastStoneClick) return;
   const idx = hitTest(e.clientX, e.clientY);
-  const vis = visiblePath();
-  if(idx < 0 || vis.indexOf(idx) < 0) return;
-  const pos = vis.lastIndexOf(idx);
-  if(pos === vis.length-1){ stepBack(); return; }
-  truncateToMoves(pos);
+  if(idx < 0 || idx !== lastStoneClick.idx) return;
+  path = lastStoneClick.before.slice();
+  future = lastStoneClick.beforeFuture.slice();
+  lastStoneClick = null;
+  const pos = path.lastIndexOf(idx);
+  if(pos < 0) return;
+  truncateToMoves(pos + 1);   // 跳到「含第 N 手」的局面，不多退一步
   refresh();
 });
 
@@ -4077,7 +4087,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=a8b70d112b29", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=e77071b63920", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
