@@ -1711,7 +1711,7 @@ function draw(){
     }
   });
 
-  // 圆点标记（带黑边）：空值标记按下一手棋色为白点/黑点；
+  // 圆点标记（边框取该坐标打点结论对应的颜色）：空值标记按下一手棋色为白点/黑点；
   // 本顺序无标记、别顺序同形的通形点按下一手棋色为绿点/紫点
   branches.forEach(b=>{
     if(!b.dot || path.indexOf(b.idx) >= 0) return;
@@ -1721,7 +1721,7 @@ function draw(){
     ctx.fillStyle = b.dot;
     ctx.fill();
     ctx.lineWidth = Math.max(1, cell * 0.045);
-    ctx.strokeStyle = "#1a1a1a";
+    ctx.strokeStyle = b.borderColor || "#1a1a1a";
     ctx.stroke();
   });
 
@@ -1775,6 +1775,19 @@ function draw(){
  *   下一手白棋为绿点、黑棋为紫点（具体名称/打点/结论见悬停提示）。
  * 其余仍按文字标记显示。 */
 const SYM_DOT_WHITE = "#008000", SYM_DOT_BLACK = "#7a3db8";
+/* 圆点边框配色：与该坐标打点结论一致；无结论为白边 */
+const DOT_BORDER = {green:"#008C00", blue:"#0000FF", orange:"#F88825",
+  red:"#FF0000", other:"#1a1a1a", none:"#ffffff"};
+function dotBorderColor(idx){
+  const info = lookupConclusion(idx);
+  const s = (info && info.conc ? String(info.conc) : "").split("\n")[0].trim();
+  if(!s) return DOT_BORDER.none;
+  if(/^W\d*√?[^?？]*$/i.test(s) || /^黑胜/.test(s)) return DOT_BORDER.green;
+  if(/^W.*[?？]/.test(s) || /^黑(近胜|有望胜)/.test(s)) return DOT_BORDER.blue;
+  if(/^L\d*√?[^?？]*$/i.test(s) || /^黑败/.test(s)) return DOT_BORDER.red;
+  if(/^L.*[?？]/.test(s) || /^白(近胜|有望胜)/.test(s)) return DOT_BORDER.orange;
+  return DOT_BORDER.other;
+}
 function classifyDots(list){
   const moveCount = path.filter(i=>i<225).length;
   const nextWhite = (moveCount & 1) === 1;
@@ -1786,6 +1799,7 @@ function classifyDots(list){
     if(isSym) b.dot = nextWhite ? SYM_DOT_WHITE : SYM_DOT_BLACK;
     else if(blank) b.dot = nextWhite ? "#ffffff" : "#141414";
     else b.dot = null;
+    b.borderColor = b.dot ? dotBorderColor(b.idx) : null;
   });
 }
 
@@ -2298,7 +2312,7 @@ function showTip(list, clientX, clientY, anchorIdx){
       if(mapped){
         row.classList.add("jump");
         row.dataset.jump = String(tipJumpRows.length);
-        row.title = "点击跳转到「同形" + (info.title || "局面") + "」：棋子位置不变，仅落子次序变化";
+        row.title = "点击跳转到同形「" + (info.title || "局面") + "」：棋子位置不变，仅落子次序变化";
         tipJumpRows.push({info, path:mapped});
       }
     }
@@ -3956,7 +3970,7 @@ window.__renju = {
   get lib(){ return lib; },
   setPath(p){ setBranch(p.slice()); },
   getPath(){ return path.slice(); },
-  getBranches(){ return branches.map(b=>({idx:b.idx, txt:b.boardText, color:b.nearColor || markColor(b.boardText), dot:b.dot})); },
+  getBranches(){ return branches.map(b=>({idx:b.idx, txt:b.boardText, color:b.nearColor || markColor(b.boardText), dot:b.dot, borderColor:b.borderColor})); },
   getBranchDetail(){ return branches.map(b=>({idx:b.idx, txt:b.boardText, color:b.color, dot:b.dot,
     nearColor:b.nearColor, level:b.level, isJoinNode:!!b.isJoinNode,
     sub:(b.branches||[]).map(s=>s?{idx:s.idx,txt:s.boardText,color:s.color,m:s.nMatch,level:s.level,path:s.path}:null)})); },
@@ -4062,7 +4076,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=b53467351d78", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=0b44ae0d0f3d", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
