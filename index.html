@@ -1711,7 +1711,7 @@ function draw(){
     }
   });
 
-  // 圆点标记（边框取该坐标打点结论对应的颜色）：空值标记按下一手棋色为白点/黑点；
+  // 圆点标记（仅第四手局面边框取该坐标打点结论对应的颜色，其余局面黑边）：空值标记按下一手棋色为白点/黑点；
   // 本顺序无标记、别顺序同形的通形点按下一手棋色为绿点/紫点
   branches.forEach(b=>{
     if(!b.dot || path.indexOf(b.idx) >= 0) return;
@@ -1799,7 +1799,8 @@ function classifyDots(list){
     if(isSym) b.dot = nextWhite ? SYM_DOT_WHITE : SYM_DOT_BLACK;
     else if(blank) b.dot = nextWhite ? "#ffffff" : "#141414";
     else b.dot = null;
-    b.borderColor = b.dot ? dotBorderColor(b.idx) : null;
+    // 仅第四手局面（下完第 5 手）的圆点边框按该坐标打点结论配色；其余局面保持黑边
+    b.borderColor = (b.dot && path.length === 4) ? dotBorderColor(b.idx) : null;
   });
 }
 
@@ -4076,7 +4077,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=6d191419a4ca", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=a8b70d112b29", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
