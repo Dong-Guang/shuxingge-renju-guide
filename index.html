@@ -290,6 +290,10 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
   word-break:break-word;line-height:1.4;min-width:0;border:1px solid rgba(0,0,0,.07)}
 .tip .tip-cell.tip-empty{opacity:.6;font-style:italic}
 .tip-row.cmt-active{background:#fff5dd;border-radius:4px}
+/* 每行结论右侧的腾讯文档单元格超链接（如「表格X20」） */
+.tip-cellref{margin-left:auto;flex:0 0 auto;font-size:11.5px;line-height:1.5;white-space:nowrap;
+  padding-left:4px;text-decoration:underline}
+.tip-cellref:hover{color:#1a54b8}
 /* 锚定悬停框上的批注面板：样式参考腾讯文档批注卡片 */
 .cmt-panel{position:fixed;z-index:40;width:min(340px,88vw);min-width:min(210px,88vw);
   max-width:min(360px,92vw);max-height:min(48vh,380px);height:auto;
@@ -517,7 +521,7 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
 <header>
   <h1>漱星阁开局指南</h1>
   <div class="header-right">
-    <span class="ver" id="appVer">2027.01.01</span>
+    <span class="ver" id="appVer">2027.01.02</span>
     <button class="help-btn" id="btnLog" title="查看棋谱 / 腾讯文档结论与网页本身的变更记录">更新日志</button>
     <button class="help-btn" id="btnHelp" title="查看电脑端与手机端操作说明">操作说明</button>
     <div class="status" id="status">正在载入 漱星阁开局指南.lib …</div>
@@ -2121,6 +2125,28 @@ function mapShapePath(jumpPath, q){
 }
 /* 悬停框继续跟随鼠标（与原来一致）；只有中键点击才锚定成可点击状态。 */
 let tipJumpRows = [], tipPos = {x:0, y:0};
+/* 打点 → 腾讯文档表格单元格坐标：表格第 1 行是文档标题、第 2 行是打点表头，
+ * 第 3 行起对应 PDF 第 3 页，所以行号 = PDF 页码；列：1打=D、1'打=E、2打=F…（例：第 20 页 11打 → X20）。 */
+const TDOC_SHEET_URL = "https://docs.qq.com/sheet/DTU1OVHhiRmVIZUpo?tab=BB08J2";
+function cellColName(c){let s="";for(c++;c>0;c=Math.floor((c-1)/26)) s=String.fromCharCode(65+(c-1)%26)+s;return s;}
+function cellRefOf(page, key){
+  const m = /^(\d+)('?)$/.exec(String(key==null?"":key).trim());
+  if(!page || !m) return "";
+  const col = 3 + (parseInt(m[1],10)-1)*2 + (m[2] ? 1 : 0);
+  return cellColName(col) + String(page);
+}
+/* 点击「表格X20」：由 <a target="_blank"> 打开腾讯文档；若该单元格在腾讯文档里有批注，
+ * 同时在本页锚定悬停框并弹出该单元格的批注（切到腾讯文档看完再回来仍保持显示）。 */
+function onCellRefClick(row){
+  try{
+    if(!commentsLoaded) return;
+    const list = ((commentsData && commentsData.cells) || {})[row.dataset.page + "|" + row.dataset.key] || [];
+    if(!list.length) return;
+    ensureTipPinned();
+    tipAutoComments = true;
+    showComments(row);
+  }catch(e){}
+}
 function showTip(list, clientX, clientY, anchorIdx){
   const infos = Array.isArray(list) ? list : (list ? [list] : []);
   if(!infos.length){ tipEl.hidden = true; tipJumpRows = []; return; }
@@ -2168,6 +2194,20 @@ function showTip(list, clientX, clientY, anchorIdx){
       applyCellStyle(c, info.style);
       c.textContent = empty ? "空值" : info.conc;
       row.appendChild(c);
+    }
+    // 每行结论右侧：该打点在腾讯文档表格中的单元格坐标（超链接）
+    if(info.page != null && info.key){
+      const ref = cellRefOf(info.page, info.key);
+      if(ref){
+        const a = document.createElement("a");
+        a.className = "tip-cellref";
+        a.href = TDOC_SHEET_URL + "&coord=" + ref + "A0A0";
+        a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.textContent = "表格" + ref;
+        a.title = "在腾讯文档中打开表格单元格 " + ref + "（若该单元格有批注，会同时弹出批注）";
+        a.addEventListener("click", ()=>onCellRefClick(row));
+        row.appendChild(a);
+      }
     }
     // 同形行可点击跳转到该局面；只有能映射成「棋子位置不变」的手顺才开放
     if(!info.isCurrent && info.jumpPath && q){
@@ -2391,9 +2431,9 @@ function cmpCmtNewest(a, b){
   const da = String(a.date || ""), db = String(b.date || "");
   return da === db ? 0 : (da < db ? 1 : -1);
 }
-function showComments(){
+function showComments(onlyRow){
   if(!tipPinned && !tipSticky && !tipAutoComments){ hideComments(); return; }
-  const rows = Array.from(tipEl.querySelectorAll(".tip-row[data-page][data-key]"));
+  const rows = onlyRow ? [onlyRow] : Array.from(tipEl.querySelectorAll(".tip-row[data-page][data-key]"));
   clearTimeout(cmtHideTimer);
   cancelHideAll();
   cmtTitle.textContent = "腾讯文档批注" + (commentsLoaded ? "" : "（加载中…）");
@@ -2922,6 +2962,7 @@ tipEl.addEventListener("click", e=>{
    * 忽略刚弹出瞬间（450ms 内）的这次点击，避免结论框被立刻关闭。 */
   if(tipSticky && Date.now() - tipJustShownAt < 450){ e.stopPropagation(); return; }
   if(Date.now() - draggedRecentAt < 400){ e.stopPropagation(); return; }
+  if(e.target.closest && e.target.closest("a")) return;   // 「表格X20」等链接由浏览器默认新标签打开，不触发同形跳转或关闭
   if(e.target.closest && e.target.closest(".tip-drag-handle")){ e.stopPropagation(); return; }
   const row = e.target.closest && e.target.closest(".tip-row.jump");
   if(!row || !tipEl.contains(row)){
@@ -3928,7 +3969,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=fba572e5d9ea", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=8b3c9a690e3c", {scope: "./"}).catch(function(){});
   });
 })();
 </script>

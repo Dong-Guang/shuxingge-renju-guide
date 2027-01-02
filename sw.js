@@ -3,7 +3,7 @@
  * 再次联网访问时优先取线上最新内容（同时刷新缓存），断网时回退到本地缓存。
  * 版本号由 tools/conc_parts.py 在发布构建时按站点内容哈希写入。
  */
-const VERSION = "fba572e5d9ea";
+const VERSION = "8b3c9a690e3c";
 const PREFIX = "shuxingge-offline-";
 const CACHE = PREFIX + VERSION;
 
