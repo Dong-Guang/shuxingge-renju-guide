@@ -2312,7 +2312,7 @@ function showTip(list, clientX, clientY, anchorIdx){
       if(mapped){
         row.classList.add("jump");
         row.dataset.jump = String(tipJumpRows.length);
-        row.title = "点击跳转到同形「" + (info.title || "局面") + "」：棋子位置不变，仅落子次序变化";
+        row.title = "点击跳转到「同形" + (info.title || "局面") + "」：棋子位置不变，仅落子次序变化";
         tipJumpRows.push({info, path:mapped});
       }
     }
@@ -3970,7 +3970,7 @@ window.__renju = {
   get lib(){ return lib; },
   setPath(p){ setBranch(p.slice()); },
   getPath(){ return path.slice(); },
-  getBranches(){ return branches.map(b=>({idx:b.idx, txt:b.boardText, color:b.nearColor || markColor(b.boardText), dot:b.dot, borderColor:b.borderColor})); },
+  getBranches(){ return branches.map(b=>({idx:b.idx, txt:b.boardText, color:b.nearColor || markColor(b.boardText), dot:b.dot})); },
   getBranchDetail(){ return branches.map(b=>({idx:b.idx, txt:b.boardText, color:b.color, dot:b.dot,
     nearColor:b.nearColor, level:b.level, isJoinNode:!!b.isJoinNode,
     sub:(b.branches||[]).map(s=>s?{idx:s.idx,txt:s.boardText,color:s.color,m:s.nMatch,level:s.level,path:s.path}:null)})); },
@@ -4076,7 +4076,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=0b44ae0d0f3d", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=6d191419a4ca", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
