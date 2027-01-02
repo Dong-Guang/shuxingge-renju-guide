@@ -290,14 +290,19 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
   word-break:break-word;line-height:1.4;min-width:0;border:1px solid rgba(0,0,0,.07)}
 .tip .tip-cell.tip-empty{opacity:.6;font-style:italic}
 .tip-row.cmt-active{background:#fff5dd;border-radius:4px}
-/* 打点结论框右侧的「表格X20」链接列：在结论框之外，按每行结论垂直对齐 */
-.tip-refs{position:fixed;z-index:62;pointer-events:none;white-space:nowrap}
+/* 悬停框内部右侧的「表格X20」链接列：位于框内，但在结论行（金边/非金边灰框）之外 */
+.tip.has-refs{padding-right:var(--tip-ref-w, 0px)}
+.tip-refs{position:absolute;right:8px;top:0;height:100%;pointer-events:none;z-index:2}
 .tip-refs[hidden]{display:none}
-.tip-refs a{position:absolute;left:0;display:inline-block;pointer-events:auto;
+.tip-refs a{position:absolute;right:0;display:inline-block;pointer-events:auto;
   padding:1px 3px;font-size:11.5px;line-height:1.45;white-space:nowrap;
   color:var(--accent);text-decoration:underline;text-underline-offset:2px;
   background:rgba(255,255,255,.92);border-radius:3px}
 .tip-refs a:hover{color:#1a54b8;background:#fff}
+.locate-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;
+  background:#1f2937;color:#fff;padding:9px 14px;border-radius:8px;font-size:12.5px;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:min(560px,92vw);text-align:center}
+.locate-toast[hidden]{display:none}
 /* 锚定悬停框上的批注面板：样式参考腾讯文档批注卡片 */
 .cmt-panel{position:fixed;z-index:40;width:min(340px,88vw);min-width:min(210px,88vw);
   max-width:min(360px,92vw);max-height:min(48vh,380px);height:auto;
@@ -597,7 +602,7 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
       <span class="tip-ticker-label">操作提示</span>
       <span class="tip-ticker-view" id="tipTickerView"><span class="tip-ticker-text" id="tipTickerText"></span></span>
     </div>
-    <div class="board-wrap" id="boardWrap"><canvas id="board"></canvas><div id="tip" class="tip" hidden=""></div></div>
+    <div class="board-wrap" id="boardWrap"><canvas id="board"></canvas><div id="tip" class="tip" hidden=""><div id="tipRefs" class="tip-refs" hidden=""></div></div></div>
     <div class="moves-info" id="movesInfo"></div>
     <div class="ref-links" id="refLinks">
       <a href="https://docs.qq.com/sheet/DTU1OVHhiRmVIZUpo?tab=BB08J2" target="_blank" rel="noopener noreferrer" title="打开腾讯文档：漱星阁开局指南各打点最短胜步数与胜率统计">腾讯文档 · 各打点最短胜步数与胜率统计</a>
@@ -616,7 +621,7 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
   </section>
 </main>
 
-<div id="tipRefs" class="tip-refs" hidden=""></div>
+<div id="locateToast" class="locate-toast" hidden=""></div>
 
 <div id="cmtPanel" class="cmt-panel" hidden="">
   <div class="cmt-head"><span id="cmtTitle">腾讯文档批注</span>
@@ -2142,9 +2147,36 @@ function cellRefOf(page, key){
   const col = 3 + (parseInt(m[1],10)-1)*2 + (m[2] ? 1 : 0);
   return cellColName(col) + String(page);
 }
-/* 点击「表格X20」：由 <a target="_blank"> 打开腾讯文档；若该单元格在腾讯文档里有批注，
- * 同时在本页锚定悬停框并弹出该单元格的批注（切到腾讯文档看完再回来仍保持显示）。 */
+/* 腾讯文档网页端不支持用网址直接选中某个单元格（旧的 coord= 参数已失效），
+ * 因此点击「表格X20」时自动复制坐标并提示在腾讯文档左上角名称框粘贴回车定位；
+ * 同时打开表格，若该单元格有批注，则在本页锚定悬停框并弹出该单元格的批注。 */
+let locateToastTimer = null;
+function showLocateToast(ref){
+  const el = document.getElementById("locateToast");
+  if(!el) return;
+  el.textContent = "已复制单元格 " + ref + "：在腾讯文档左上角名称框粘贴并按回车即可定位到该单元格" +
+    (tipAutoComments ? "；本页已弹出该单元格批注" : "");
+  el.hidden = false;
+  clearTimeout(locateToastTimer);
+  locateToastTimer = setTimeout(()=>{ el.hidden = true; }, 6000);
+}
+function copyCellRef(ref){
+  const fallback = ()=>{
+    try{
+      const ta = document.createElement("textarea");
+      ta.value = ref; ta.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+    }catch(e){}
+  };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ref).catch(fallback);
+    else fallback();
+  }catch(e){ fallback(); }
+}
 function onCellRefClick(row){
+  const ref = row.dataset.ref || "";
+  if(ref){ copyCellRef(ref); showLocateToast(ref); }
   try{
     if(!commentsLoaded) return;
     const list = ((commentsData && commentsData.cells) || {})[row.dataset.page + "|" + row.dataset.key] || [];
@@ -2152,30 +2184,35 @@ function onCellRefClick(row){
     ensureTipPinned();
     tipAutoComments = true;
     showComments(row);
+    showLocateToast(ref);   // 有批注时补上提示
   }catch(e){}
 }
-/* 在结论框「外右侧」生成与每一行结论一一对应的「表格X20」链接列（结论框内不插入任何链接） */
+/* 悬停框内右侧生成与每行结论一一对应的「表格X20」链接列：
+ * 位于悬停框内部、金边/非金边结论行之外，按每行结论垂直居中对齐。 */
 function renderTipRefs(){
   tipRefs.innerHTML = "";
-  if(tipEl.hidden){ tipRefs.hidden = true; return; }
+  if(tipEl.hidden){ tipRefs.hidden = true; tipEl.classList.remove("has-refs"); return; }
   const rows = Array.from(tipEl.querySelectorAll(".tip-row[data-ref]"));
-  if(!rows.length){ tipRefs.hidden = true; return; }
+  if(!rows.length){ tipRefs.hidden = true; tipEl.classList.remove("has-refs"); tipEl.style.removeProperty("--tip-ref-w"); return; }
   rows.forEach(rw=>{
     const a = document.createElement("a");
     a.className = "tip-cellref";
     a.href = rw.dataset.href;
     a.target = "_blank"; a.rel = "noopener noreferrer";
     a.textContent = "表格" + rw.dataset.ref;
-    a.title = "在腾讯文档中打开表格单元格 " + rw.dataset.ref + "（若该单元格有批注，会同时弹出批注）";
+    a.title = "打开腾讯文档并复制单元格 " + rw.dataset.ref + "（在腾讯文档左上角名称框粘贴回车即可定位；有批注会同时弹出）";
     a.addEventListener("click", ()=>onCellRefClick(rw));
     tipRefs.appendChild(a);
   });
   tipRefs.hidden = false;
-  positionTipRefs();
+  positionTipRefs(); positionTipRefs();   // 第二遍在预留出右侧栏宽度后再校准对齐
 }
 function positionTipRefs(){
-  if(tipEl.hidden || tipRefs.hidden || !tipRefs.children.length){ tipRefs.hidden = true; return; }
+  if(tipEl.hidden || tipRefs.hidden || !tipRefs.children.length){
+    tipRefs.hidden = true; tipEl.classList.remove("has-refs"); return;
+  }
   const tr = tipEl.getBoundingClientRect();
+  const borderTop = tipEl.clientTop || 0;
   const rows = Array.from(tipEl.querySelectorAll(".tip-row[data-ref]"));
   let maxW = 0;
   rows.forEach((rw, i)=>{
@@ -2183,23 +2220,20 @@ function positionTipRefs(){
     if(!a) return;
     const rr = rw.getBoundingClientRect();
     const h = a.offsetHeight || 18;
-    a.style.top = Math.round(rr.top - tr.top + (rr.height - h) / 2) + "px";
+    a.style.top = Math.round(rr.top - tr.top - borderTop + (rr.height - h) / 2) + "px";
     maxW = Math.max(maxW, a.offsetWidth);
   });
-  const w = Math.ceil(maxW) + 8;
-  let left = Math.round(tr.right + 8);
-  if(left + w > window.innerWidth - 6) left = Math.round(tr.left - w - 8);
-  if(left < 6) left = Math.max(6, Math.min(left, window.innerWidth - w - 6));
-  tipRefs.style.left = left + "px";
-  tipRefs.style.top = Math.round(tr.top) + "px";
-  tipRefs.style.width = w + "px";
-  tipRefs.style.height = Math.ceil(tr.height) + "px";
+  tipRefs.style.width = Math.ceil(maxW) + "px";
+  tipEl.style.setProperty("--tip-ref-w", (Math.ceil(maxW) + 16) + "px");
+  tipEl.classList.add("has-refs");
   tipRefs.hidden = false;
 }
 function showTip(list, clientX, clientY, anchorIdx){
   const infos = Array.isArray(list) ? list : (list ? [list] : []);
   if(!infos.length){ tipEl.hidden = true; tipJumpRows = []; return; }
   tipEl.innerHTML = ""; tipJumpRows = [];
+  tipRefs.hidden = true; tipRefs.innerHTML = "";
+  tipEl.appendChild(tipRefs);
   const handle = document.createElement("div"); handle.className = "tip-drag-handle";
   handle.innerHTML = "<span>拖动调整位置</span>";
   tipEl.appendChild(handle);
@@ -2279,8 +2313,8 @@ function showTip(list, clientX, clientY, anchorIdx){
   note.textContent = "悬停 1 秒看批注 · 拖动顶部或中键点击锚定";
   tipEl.appendChild(note);
   tipEl.hidden = false;
-  placeTip(clientX, clientY);
   renderTipRefs();
+  placeTip(clientX, clientY);
 }
 /* 悬停框默认跟随鼠标；拖拽后固定到用户放下的位置（批注与修订记录随之一起移动）。 */
 function placeTip(clientX, clientY){
@@ -2307,7 +2341,6 @@ function placeTip(clientX, clientY){
   }
   tipEl.style.left = left + "px";
   tipEl.style.top = top + "px";
-  positionTipRefs();
 }
 /* ============================================================
  * 拖拽定位：悬停框可拖动；批注框与修订记录默认随悬停框一起移动，
@@ -2333,10 +2366,8 @@ function ensureTipPinned(){
     hint.textContent = "已锚定 · 可拖动悬停框 · 悬停看批注 · 点击 ↗ 跳转 · 中键或 Esc 取消";
     tipEl.appendChild(hint);
   }
-  positionTipRefs();
 }
 function syncFollowPanels(){
-  positionTipRefs();
   if(!cmtPanel.hidden) positionComments();
   if(!revPanel.hidden && revCurRow && document.contains(revCurRow)) positionRev(revCurRow);
 }
@@ -2543,9 +2574,8 @@ function positionComments(){
   if(window.innerWidth <= 820 && !cmtPanel.classList.contains("free")) return;    // 手机端默认底部显示
   const tr = tipEl.getBoundingClientRect();
   const pw = cmtPanel.offsetWidth, ph = cmtPanel.offsetHeight;
-  const refGap = tipRefs.hidden ? 12 : (tipRefs.offsetWidth + 16);
-  let left = tr.right + refGap;
-  if(left + pw > window.innerWidth - 8) left = tr.left - pw - refGap;
+  let left = tr.right + 12;
+  if(left + pw > window.innerWidth - 8) left = tr.left - pw - 12;
   if(left < 8) left = Math.max(8, (window.innerWidth - pw) / 2);
   left += panelOffsets.cmt.dx;
   const top = Math.min(tr.top, window.innerHeight - ph - 8) + panelOffsets.cmt.dy;
@@ -2570,6 +2600,8 @@ function hideTip(){
   lastHoverKey = null; tipAutoComments = false;
   tipEl.hidden = true;
   tipRefs.hidden = true; tipRefs.innerHTML = "";
+  tipEl.classList.remove("has-refs"); tipEl.style.removeProperty("--tip-ref-w");
+  const lt = document.getElementById("locateToast"); if(lt) lt.hidden = true;
   tipEl.classList.remove("pinned", "sticky", "auto-cmt");
   tipPinned = false; tipSticky = false; tipJumpRows = [];
   tipFreePos = null; tipFreeViewport = false;
@@ -2696,9 +2728,9 @@ function positionRev(row){
   if(cmtOn){
     const tr = tipEl.getBoundingClientRect();
     left = tr.left - pr.width - 10;
-    if(left < 8) left = r.right + (tipRefs.hidden ? 10 : tipRefs.offsetWidth + 16);
+    if(left < 8) left = r.right + 10;
   } else {
-    left = r.right + (tipRefs.hidden ? 10 : tipRefs.offsetWidth + 16);
+    left = r.right + 10;
     if(left + pr.width > window.innerWidth - 8) left = r.left - pr.width - 10;
   }
   if(left < 8) left = Math.max(8, (window.innerWidth - pr.width) / 2);
@@ -3517,7 +3549,6 @@ window.addEventListener("resize", ()=>{
   if(!searchListEl.hidden) positionSearchList();
   if(!tipEl.hidden) positionTipRefs();
 });
-window.addEventListener("scroll", ()=>{ if(!tipEl.hidden) positionTipRefs(); }, true);
 
 document.getElementById("btnStart").onclick = toStart;
 document.getElementById("btnPrev").onclick = stepBack;
@@ -4020,7 +4051,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=24d3da060f27", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=83c88c900398", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
