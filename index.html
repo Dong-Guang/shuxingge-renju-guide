@@ -290,10 +290,14 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
   word-break:break-word;line-height:1.4;min-width:0;border:1px solid rgba(0,0,0,.07)}
 .tip .tip-cell.tip-empty{opacity:.6;font-style:italic}
 .tip-row.cmt-active{background:#fff5dd;border-radius:4px}
-/* 每行结论右侧的腾讯文档单元格超链接（如「表格X20」） */
-.tip-cellref{margin-left:auto;flex:0 0 auto;font-size:11.5px;line-height:1.5;white-space:nowrap;
-  padding-left:4px;text-decoration:underline}
-.tip-cellref:hover{color:#1a54b8}
+/* 打点结论框右侧的「表格X20」链接列：在结论框之外，按每行结论垂直对齐 */
+.tip-refs{position:fixed;z-index:62;pointer-events:none;white-space:nowrap}
+.tip-refs[hidden]{display:none}
+.tip-refs a{position:absolute;left:0;display:inline-block;pointer-events:auto;
+  padding:1px 3px;font-size:11.5px;line-height:1.45;white-space:nowrap;
+  color:var(--accent);text-decoration:underline;text-underline-offset:2px;
+  background:rgba(255,255,255,.92);border-radius:3px}
+.tip-refs a:hover{color:#1a54b8;background:#fff}
 /* 锚定悬停框上的批注面板：样式参考腾讯文档批注卡片 */
 .cmt-panel{position:fixed;z-index:40;width:min(340px,88vw);min-width:min(210px,88vw);
   max-width:min(360px,92vw);max-height:min(48vh,380px);height:auto;
@@ -611,6 +615,8 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
     </div>
   </section>
 </main>
+
+<div id="tipRefs" class="tip-refs" hidden=""></div>
 
 <div id="cmtPanel" class="cmt-panel" hidden="">
   <div class="cmt-head"><span id="cmtTitle">腾讯文档批注</span>
@@ -1850,6 +1856,7 @@ function branchAt(idx){
  * 4.5 打点【结论】悬停 / 长按提示（发布前离线生成，含同形映射）
  * ============================================================ */
 const tipEl = document.getElementById("tip");
+const tipRefs = document.getElementById("tipRefs");
 let lastHover = null;
 const concBySig = new Map();
 /* 以「第四手局面 + 某个打点坐标」形成的 5 手局面签名建索引：同一形状（含 D4 对称、
@@ -2147,6 +2154,48 @@ function onCellRefClick(row){
     showComments(row);
   }catch(e){}
 }
+/* 在结论框「外右侧」生成与每一行结论一一对应的「表格X20」链接列（结论框内不插入任何链接） */
+function renderTipRefs(){
+  tipRefs.innerHTML = "";
+  if(tipEl.hidden){ tipRefs.hidden = true; return; }
+  const rows = Array.from(tipEl.querySelectorAll(".tip-row[data-ref]"));
+  if(!rows.length){ tipRefs.hidden = true; return; }
+  rows.forEach(rw=>{
+    const a = document.createElement("a");
+    a.className = "tip-cellref";
+    a.href = rw.dataset.href;
+    a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.textContent = "表格" + rw.dataset.ref;
+    a.title = "在腾讯文档中打开表格单元格 " + rw.dataset.ref + "（若该单元格有批注，会同时弹出批注）";
+    a.addEventListener("click", ()=>onCellRefClick(rw));
+    tipRefs.appendChild(a);
+  });
+  tipRefs.hidden = false;
+  positionTipRefs();
+}
+function positionTipRefs(){
+  if(tipEl.hidden || tipRefs.hidden || !tipRefs.children.length){ tipRefs.hidden = true; return; }
+  const tr = tipEl.getBoundingClientRect();
+  const rows = Array.from(tipEl.querySelectorAll(".tip-row[data-ref]"));
+  let maxW = 0;
+  rows.forEach((rw, i)=>{
+    const a = tipRefs.children[i];
+    if(!a) return;
+    const rr = rw.getBoundingClientRect();
+    const h = a.offsetHeight || 18;
+    a.style.top = Math.round(rr.top - tr.top + (rr.height - h) / 2) + "px";
+    maxW = Math.max(maxW, a.offsetWidth);
+  });
+  const w = Math.ceil(maxW) + 8;
+  let left = Math.round(tr.right + 8);
+  if(left + w > window.innerWidth - 6) left = Math.round(tr.left - w - 8);
+  if(left < 6) left = Math.max(6, Math.min(left, window.innerWidth - w - 6));
+  tipRefs.style.left = left + "px";
+  tipRefs.style.top = Math.round(tr.top) + "px";
+  tipRefs.style.width = w + "px";
+  tipRefs.style.height = Math.ceil(tr.height) + "px";
+  tipRefs.hidden = false;
+}
 function showTip(list, clientX, clientY, anchorIdx){
   const infos = Array.isArray(list) ? list : (list ? [list] : []);
   if(!infos.length){ tipEl.hidden = true; tipJumpRows = []; return; }
@@ -2195,18 +2244,12 @@ function showTip(list, clientX, clientY, anchorIdx){
       c.textContent = empty ? "空值" : info.conc;
       row.appendChild(c);
     }
-    // 每行结论右侧：该打点在腾讯文档表格中的单元格坐标（超链接）
+    // 每行结论的表格单元格坐标存到行数据，链接列渲染在结论框「外右侧」
     if(info.page != null && info.key){
       const ref = cellRefOf(info.page, info.key);
       if(ref){
-        const a = document.createElement("a");
-        a.className = "tip-cellref";
-        a.href = TDOC_SHEET_URL + "&coord=" + ref + "A0A0";
-        a.target = "_blank"; a.rel = "noopener noreferrer";
-        a.textContent = "表格" + ref;
-        a.title = "在腾讯文档中打开表格单元格 " + ref + "（若该单元格有批注，会同时弹出批注）";
-        a.addEventListener("click", ()=>onCellRefClick(row));
-        row.appendChild(a);
+        row.dataset.ref = ref;
+        row.dataset.href = TDOC_SHEET_URL + "&coord=" + ref + "A0A0";
       }
     }
     // 同形行可点击跳转到该局面；只有能映射成「棋子位置不变」的手顺才开放
@@ -2237,35 +2280,34 @@ function showTip(list, clientX, clientY, anchorIdx){
   tipEl.appendChild(note);
   tipEl.hidden = false;
   placeTip(clientX, clientY);
+  renderTipRefs();
 }
 /* 悬停框默认跟随鼠标；拖拽后固定到用户放下的位置（批注与修订记录随之一起移动）。 */
 function placeTip(clientX, clientY){
   tipPos = {x:clientX, y:clientY};
   const wr = document.getElementById("boardWrap").getBoundingClientRect();
   const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  let left, top;
   if(tipFreePos){
     if(tipFreeViewport){
-      const left = clampPx(tipFreePos.left, 4, Math.max(4, window.innerWidth - tw - 4));
-      const top = clampPx(tipFreePos.top, 4, Math.max(4, window.innerHeight - th - 4));
+      left = clampPx(tipFreePos.left, 4, Math.max(4, window.innerWidth - tw - 4));
+      top = clampPx(tipFreePos.top, 4, Math.max(4, window.innerHeight - th - 4));
       tipFreePos = {left, top};
-      tipEl.style.left = left + "px";
-      tipEl.style.top = top + "px";
-      return;
+    }else{
+      left = clampPx(tipFreePos.left, 4, Math.max(4, wr.width - tw - 4));
+      top = clampPx(tipFreePos.top, 4, Math.max(4, wr.height - th - 4));
+      tipFreePos = {left, top};
     }
-    const left = clampPx(tipFreePos.left, 4, Math.max(4, wr.width - tw - 4));
-    const top = clampPx(tipFreePos.top, 4, Math.max(4, wr.height - th - 4));
-    tipFreePos = {left, top};
-    tipEl.style.left = left + "px";
-    tipEl.style.top = top + "px";
-    return;
+  }else{
+    left = clientX - wr.left + 14; top = clientY - wr.top - th - 10;
+    if(left + tw > wr.width - 4) left = clientX - wr.left - tw - 14;
+    if(left < 4) left = 4;
+    if(top < 4) top = clientY - wr.top + 16;
+    if(top + th > wr.height - 4) top = wr.height - th - 4;
   }
-  let left = clientX - wr.left + 14, top = clientY - wr.top - th - 10;
-  if(left + tw > wr.width - 4) left = clientX - wr.left - tw - 14;
-  if(left < 4) left = 4;
-  if(top < 4) top = clientY - wr.top + 16;
-  if(top + th > wr.height - 4) top = wr.height - th - 4;
   tipEl.style.left = left + "px";
   tipEl.style.top = top + "px";
+  positionTipRefs();
 }
 /* ============================================================
  * 拖拽定位：悬停框可拖动；批注框与修订记录默认随悬停框一起移动，
@@ -2291,8 +2333,10 @@ function ensureTipPinned(){
     hint.textContent = "已锚定 · 可拖动悬停框 · 悬停看批注 · 点击 ↗ 跳转 · 中键或 Esc 取消";
     tipEl.appendChild(hint);
   }
+  positionTipRefs();
 }
 function syncFollowPanels(){
+  positionTipRefs();
   if(!cmtPanel.hidden) positionComments();
   if(!revPanel.hidden && revCurRow && document.contains(revCurRow)) positionRev(revCurRow);
 }
@@ -2499,8 +2543,9 @@ function positionComments(){
   if(window.innerWidth <= 820 && !cmtPanel.classList.contains("free")) return;    // 手机端默认底部显示
   const tr = tipEl.getBoundingClientRect();
   const pw = cmtPanel.offsetWidth, ph = cmtPanel.offsetHeight;
-  let left = tr.right + 12;
-  if(left + pw > window.innerWidth - 8) left = tr.left - pw - 12;
+  const refGap = tipRefs.hidden ? 12 : (tipRefs.offsetWidth + 16);
+  let left = tr.right + refGap;
+  if(left + pw > window.innerWidth - 8) left = tr.left - pw - refGap;
   if(left < 8) left = Math.max(8, (window.innerWidth - pw) / 2);
   left += panelOffsets.cmt.dx;
   const top = Math.min(tr.top, window.innerHeight - ph - 8) + panelOffsets.cmt.dy;
@@ -2514,7 +2559,7 @@ function scheduleHideAll(){
   cancelHideAll();
   hideAllTimer = setTimeout(()=>{
     hideAllTimer = null;
-    if(tipEl.matches(":hover") || cmtPanel.matches(":hover") || revPanel.matches(":hover") || canvas.matches(":hover")) return;
+    if(tipEl.matches(":hover") || tipRefs.matches(":hover") || cmtPanel.matches(":hover") || revPanel.matches(":hover") || canvas.matches(":hover")) return;
     hideTip();                            // 结论框与批注同时退出
   }, 260);
 }
@@ -2524,6 +2569,7 @@ function hideTip(){
   cancelHideAll();
   lastHoverKey = null; tipAutoComments = false;
   tipEl.hidden = true;
+  tipRefs.hidden = true; tipRefs.innerHTML = "";
   tipEl.classList.remove("pinned", "sticky", "auto-cmt");
   tipPinned = false; tipSticky = false; tipJumpRows = [];
   tipFreePos = null; tipFreeViewport = false;
@@ -2650,9 +2696,9 @@ function positionRev(row){
   if(cmtOn){
     const tr = tipEl.getBoundingClientRect();
     left = tr.left - pr.width - 10;
-    if(left < 8) left = r.right + 10;
+    if(left < 8) left = r.right + (tipRefs.hidden ? 10 : tipRefs.offsetWidth + 16);
   } else {
-    left = r.right + 10;
+    left = r.right + (tipRefs.hidden ? 10 : tipRefs.offsetWidth + 16);
     if(left + pr.width > window.innerWidth - 8) left = r.left - pr.width - 10;
   }
   if(left < 8) left = Math.max(8, (window.innerWidth - pr.width) / 2);
@@ -2947,14 +2993,14 @@ canvas.addEventListener("pointermove", e=>{
 canvas.addEventListener("pointerleave", e=>{
   lastHover = null;
   const to = e.relatedTarget;
-  if(to && (to === tipEl || tipEl.contains(to) || to === cmtPanel || cmtPanel.contains(to) || to === revPanel || revPanel.contains(to))){
+  if(to && (to === tipEl || tipEl.contains(to) || to === tipRefs || tipRefs.contains(to) || to === cmtPanel || cmtPanel.contains(to) || to === revPanel || revPanel.contains(to))){
     scheduleHideAll();
     return;
   }
   if(!tipPinned && !tipSticky) hideTip();
 });
 document.addEventListener("pointerdown", e=>{
-  if(e.target !== canvas && !tipEl.contains(e.target) && !cmtPanel.contains(e.target) && !revPanel.contains(e.target)) hideTip();
+  if(e.target !== canvas && !tipEl.contains(e.target) && !tipRefs.contains(e.target) && !cmtPanel.contains(e.target) && !revPanel.contains(e.target)) hideTip();
 }, true);
 tipEl.addEventListener("click", e=>{
   if(tipLongHandled){ tipLongHandled = false; e.preventDefault(); e.stopPropagation(); return; }
@@ -2980,6 +3026,9 @@ tipEl.addEventListener("pointerenter", e=>{
 tipEl.addEventListener("pointerleave", e=>{
   if(e.pointerType !== "touch") scheduleHideAll();
 });
+/* 右侧「表格X20」链接列：鼠标从结论框移到链接上时保持同显 */
+tipRefs.addEventListener("pointerenter", ()=>cancelHideAll());
+tipRefs.addEventListener("pointerleave", ()=>{ if(!tipPinned && !tipSticky) scheduleHideAll(); });
 cmtPanel.addEventListener("pointerenter", ()=>{ cancelHideAll(); clearTimeout(cmtHideTimer); });
 cmtPanel.addEventListener("pointerleave", scheduleHideAll);
 document.querySelector(".cmt-head").addEventListener("pointerdown", e=>{
@@ -3466,7 +3515,9 @@ document.addEventListener("pointerdown", e=>{
 window.addEventListener("resize", ()=>{
   if(cmtFilterOpen) positionCmtFilter();
   if(!searchListEl.hidden) positionSearchList();
+  if(!tipEl.hidden) positionTipRefs();
 });
+window.addEventListener("scroll", ()=>{ if(!tipEl.hidden) positionTipRefs(); }, true);
 
 document.getElementById("btnStart").onclick = toStart;
 document.getElementById("btnPrev").onclick = stepBack;
@@ -3969,7 +4020,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=8b3c9a690e3c", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=24d3da060f27", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
