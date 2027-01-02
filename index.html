@@ -268,6 +268,9 @@ body.tip-select-lock, body.tip-select-lock *:not(input):not(textarea){
 .tip-anchor-note{display:none;font-size:10.5px;color:#8492a6;line-height:1.4;
   border-top:1px dashed #e3e8ef;padding-top:4px;
   width:0;min-width:100%;box-sizing:border-box;white-space:normal;word-break:break-word}
+/* 底部说明行可延伸到右侧表格坐标列，避免左侧换行造成大片留白 */
+.tip.has-refs .tip-pin-hint,.tip.has-refs .tip-anchor-note{
+  min-width:calc(100% + var(--tip-ref-w, 0px))}
 @media (hover:hover) and (pointer:fine){
   .tip .tip-anchor-note{display:block}
 }
@@ -2295,7 +2298,7 @@ function showTip(list, clientX, clientY, anchorIdx){
       if(mapped){
         row.classList.add("jump");
         row.dataset.jump = String(tipJumpRows.length);
-        row.title = "点击跳转到「" + (info.title || "同形局面") + "」：棋子位置不变，仅落子次序变化";
+        row.title = "点击跳转到「同形" + (info.title || "局面") + "」：棋子位置不变，仅落子次序变化";
         tipJumpRows.push({info, path:mapped});
       }
     }
@@ -2366,7 +2369,7 @@ function ensureTipPinned(){
   cmtPanel.classList.add("free"); revPanel.classList.add("free");
   if(!tipEl.querySelector(".tip-pin-hint")){
     const hint = document.createElement("div"); hint.className = "tip-pin-hint";
-    hint.textContent = "已锚定 · 可拖动悬停框 · 悬停看批注 · 点击 ↗ 跳转 · 中键或 Esc 取消";
+    hint.textContent = "已锚定 · 点击同形 ↗ 跳转";
     tipEl.appendChild(hint);
   }
 }
@@ -2831,7 +2834,7 @@ function toggleTipPin(clientX, clientY){
   tipPinned = true;
   tipEl.classList.add("pinned");
   const hint = document.createElement("div"); hint.className = "tip-pin-hint";
-  hint.textContent = "已锚定 · 可拖动悬停框 · 悬停看批注 · 点击 ↗ 跳转 · 中键或 Esc 取消";
+  hint.textContent = "已锚定 · 点击同形 ↗ 跳转";
   tipEl.appendChild(hint);
   placeTip(tipPos.x, tipPos.y);
   return true;
@@ -2849,7 +2852,7 @@ function pinTipAtCmt(c){
   tipPinned = true;
   tipEl.classList.add("pinned");
   const hint = document.createElement("div"); hint.className = "tip-pin-hint";
-  hint.textContent = "已锚定 · 可拖动悬停框 · 悬停看批注 · 点击 ↗ 跳转 · 中键或 Esc 取消";
+  hint.textContent = "已锚定 · 点击同形 ↗ 跳转";
   tipEl.appendChild(hint);
   placeTip(cx, cy);
   tipEl.querySelectorAll(".tip-row[data-page][data-key]").forEach(rw=>{
@@ -2885,7 +2888,7 @@ function pinTipAtCell(c){
   tipPinned = true;
   tipEl.classList.add("pinned");
   const hint = document.createElement("div"); hint.className = "tip-pin-hint";
-  hint.textContent = "已锚定 · 可拖动悬停框 · 悬停看批注 · 点击 ↗ 跳转 · 中键或 Esc 取消";
+  hint.textContent = "已锚定 · 点击同形 ↗ 跳转";
   tipEl.appendChild(hint);
   placeTip(cx, cy);
   tipEl.querySelectorAll(".tip-row[data-page][data-key]").forEach(rw=>{
@@ -4059,7 +4062,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=53bf44dd2ee5", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=b53467351d78", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
