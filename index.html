@@ -2188,12 +2188,16 @@ function onCellRefClick(row){
   }catch(e){}
 }
 /* 悬停框内右侧生成与每行结论一一对应的「表格X20」链接列：
- * 位于悬停框内部、金边/非金边结论行之外，按每行结论垂直居中对齐。 */
+ * 位于悬停框内部、金边/非金边结论行之外，按每行结论垂直居中对齐；手机版不显示。 */
+function clearTipRefs(){
+  tipRefs.innerHTML = ""; tipRefs.hidden = true;
+  tipEl.classList.remove("has-refs"); tipEl.style.removeProperty("--tip-ref-w");
+}
 function renderTipRefs(){
-  tipRefs.innerHTML = "";
-  if(tipEl.hidden){ tipRefs.hidden = true; tipEl.classList.remove("has-refs"); return; }
+  clearTipRefs();
+  if(tipEl.hidden || window.innerWidth <= 820) return;   // 手机版取消表格坐标
   const rows = Array.from(tipEl.querySelectorAll(".tip-row[data-ref]"));
-  if(!rows.length){ tipRefs.hidden = true; tipEl.classList.remove("has-refs"); tipEl.style.removeProperty("--tip-ref-w"); return; }
+  if(!rows.length) return;
   rows.forEach(rw=>{
     const a = document.createElement("a");
     a.className = "tip-cellref";
@@ -2208,9 +2212,8 @@ function renderTipRefs(){
   positionTipRefs(); positionTipRefs();   // 第二遍在预留出右侧栏宽度后再校准对齐
 }
 function positionTipRefs(){
-  if(tipEl.hidden || tipRefs.hidden || !tipRefs.children.length){
-    tipRefs.hidden = true; tipEl.classList.remove("has-refs"); return;
-  }
+  if(tipEl.hidden || window.innerWidth <= 820){ clearTipRefs(); return; }
+  if(tipRefs.hidden || !tipRefs.children.length){ clearTipRefs(); return; }
   const tr = tipEl.getBoundingClientRect();
   const borderTop = tipEl.clientTop || 0;
   const rows = Array.from(tipEl.querySelectorAll(".tip-row[data-ref]"));
@@ -3547,8 +3550,13 @@ document.addEventListener("pointerdown", e=>{
 window.addEventListener("resize", ()=>{
   if(cmtFilterOpen) positionCmtFilter();
   if(!searchListEl.hidden) positionSearchList();
-  if(!tipEl.hidden) positionTipRefs();
+  if(!tipEl.hidden){
+    const mobile = window.innerWidth <= 820;
+    if(mobile !== lastTipRefsMobile){ lastTipRefsMobile = mobile; renderTipRefs(); }
+    else if(!mobile) positionTipRefs();
+  }
 });
+let lastTipRefsMobile = window.innerWidth <= 820;
 
 document.getElementById("btnStart").onclick = toStart;
 document.getElementById("btnPrev").onclick = stepBack;
@@ -4051,7 +4059,7 @@ loadDefaultLib();
 (function(){
   if(!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js?v=83c88c900398", {scope: "./"}).catch(function(){});
+    navigator.serviceWorker.register("sw.js?v=53bf44dd2ee5", {scope: "./"}).catch(function(){});
   });
 })();
 </script>
